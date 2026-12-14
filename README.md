@@ -4,72 +4,78 @@
 ![Platform](https://img.shields.io/badge/platform-Linux-green.svg)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
-> A small command-line tool to check, rename and resample a FLAC library before copying it to a DAP or phone.
+A command-line tool to check, rename and resample a FLAC library before copying it to a DAP or phone.
 
-This is a personal-use project, published as an archive. Use it at your own risk and keep a backup of your music.
+> Personal-use project, published as an archive. Keep a backup of your music.
 
-## ✨ Features
-- **check:** decode test, format details, signs of padding, upsampling or lossy sources, and spectrogram images.
-- **rename:** `NN - Title.flac`, or `D-NN - Title.flac` for multi-disc albums. Preview by default.
-- **resample:** convert to 44.1 kHz / 16-bit and/or strip extra tags into a new folder. The source is never changed.
-- Parallel processing for `check` and `resample`. No Rust crates needed.
+## Features
 
-## 📦 Requirements
+| Command | What it does |
+|---|---|
+| `check` | Tests decoding, reports format details, flags possible padding, upsampling or lossy sources, and saves spectrograms |
+| `rename` | Renames to `NN - Title.flac`, or `D-NN - Title.flac` for multi-disc albums, with a preview by default |
+| `resample` | Converts to 44.1 kHz / 16-bit and/or strips extra tags into a new folder, leaving the source unchanged |
+
+`check` and `resample` process files in parallel. No external Rust crates are needed.
+
+## Requirements
+
 `ffmpeg` (with `ffprobe`), `sox`, `flac` (with `metaflac`) and the Rust toolchain.
 
 ```sh
 # Arch
 sudo pacman -S ffmpeg sox flac rust
+
 # Debian / Ubuntu
 sudo apt install ffmpeg sox flac cargo
 ```
 
-## 🛠️ Install
+## Installation
+
 ```sh
 git clone https://github.com/Neilorlean/flacutl.git
 cd flacutl
 cargo install --path .
 ```
-The binary goes to `~/.cargo/bin`, so make sure that folder is in your `PATH`.
 
-## 🚀 Usage
+The binary is installed to `~/.cargo/bin`, which must be in your `PATH`.
+
+## Usage
+
 The expected layout is `Library/Artist/Album/track.flac`.
 
 ```sh
-flacutl --help
+# Check: report only, images of flagged files, or images of every file
+flacutl check ~/Music/Library
+flacutl check -f ~/Music/Library
+flacutl check -s ~/Music/Library
 
-flacutl check ~/Music/Library            # report only
-flacutl check -f ~/Music/Library         # + images of flagged files
-flacutl check -s ~/Music/Library         # + images of every file
+# Rename: preview, then apply (renames in place)
+flacutl rename ~/Music/Library
+flacutl rename -a ~/Music/Library
 
-flacutl rename ~/Music/Library           # preview
-flacutl rename -a ~/Music/Library        # apply (renames in place)
-
-flacutl resample -c  SOURCE DEST         # convert
-flacutl resample -s  SOURCE DEST         # strip tags
-flacutl resample -cs SOURCE DEST         # both
+# Resample: convert, strip tags, or both
+flacutl resample -c  SOURCE DEST
+flacutl resample -s  SOURCE DEST
+flacutl resample -cs SOURCE DEST
 ```
 
-| Option | Meaning |
-|---|---|
-| `-o DIR` | spectrogram folder (default `~/Pictures/Spek`) |
-| `-l FILE` | log file (default `~/flac_audit.log`) |
-| `-j N` | files processed at once (default: CPU cores) |
+### Options
 
-Tags kept by `-s`: title, artist, album, album artist, track and disc numbers and totals, date, genre, composer, sort names, ReplayGain and embedded cover art.
+| Option | Command | Meaning |
+|---|---|---|
+| `-o DIR` | `check` | Spectrogram folder (default `~/Pictures/Spek`) |
+| `-l FILE` | `check` | Log file (default `~/flac_audit.log`) |
+| `-j N` | `check`, `resample` | Files processed at once (default: CPU cores) |
+| `-h`, `--help` | all | Show help |
+| `-V`, `--version` | | Show version |
 
-## ⚠️ Limitations
+### Tags kept by `-s`
+
+Title, artist, album, album artist, track and disc numbers and totals, date, genre, composer, sort names, ReplayGain and embedded cover art.
+
+## Limitations
+
 - `SUSPECT` is a hint, not proof. Quiet or old recordings and demos can be flagged, and a high-bitrate lossy source can pass.
-- Existing files in `DEST` are skipped.
-- `rename` needs `TRACKNUMBER` and `TITLE` tags.
-
-## 📁 Repository Structure
-```text
-├── src/main.rs    # the whole program
-├── Cargo.toml
-├── LICENSE        # MIT License
-└── README.md
-```
-
-## 📄 License
-MIT
+- `resample` skips files that already exist in `DEST`.
+- `rename` requires `TRACKNUMBER` and `TITLE` tags.
