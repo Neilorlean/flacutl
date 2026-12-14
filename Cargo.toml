@@ -1,0 +1,8 @@
+[package]
+name = "flacutl"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Check, rename and resample a FLAC music library"
+
+[dependencies]
