@@ -64,11 +64,16 @@ flacutl resample -cs SOURCE DEST
 
 | Option | Command | Meaning |
 |---|---|---|
-| `-o DIR` | `check` | Spectrogram folder (default `~/Pictures/Spek`) |
-| `-l FILE` | `check` | Log file (default `~/flac_audit.log`) |
-| `-j N` | `check`, `resample` | Files processed at once (default: CPU cores) |
+| `-s`, `--spek` | `check` | Save a spectrogram for every file |
+| `-f`, `--flagged` | `check` | Save spectrograms for flagged files only |
+| `-o DIR`, `--output DIR` | `check` | Spectrogram folder (default `~/Pictures/Spek`) |
+| `-l FILE`, `--log FILE` | `check` | Log file (default `~/flac_audit.log`) |
+| `-a`, `--apply` | `rename` | Rename files (without it, preview only) |
+| `-c`, `--convert` | `resample` | Convert to 44.1 kHz / 16-bit |
+| `-s`, `--strip` | `resample` | Strip extra tags |
+| `-j N`, `--jobs N` | `check`, `resample` | Files processed at once (default: CPU cores) |
 | `-h`, `--help` | all | Show help |
-| `-V`, `--version` | | Show version |
+| `-V`, `--version` | none (`flacutl -V`) | Show version |
 
 ### Tags kept by `-s`
 
