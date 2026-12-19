@@ -1,0 +1,22 @@
+# One rule per line:  Artist folder = Genre   (or  Artist/Album = Genre)
+# An Artist/Album rule overrides the artist rule.
+
+C418 = Ambient
+Casiopea = Jazz Fusion
+Kazumi Watanabe (渡辺香津美) = Jazz Fusion
+T-Square = Jazz Fusion
+Zerosen (ゼロ戦) = Jazz Fusion
+Ryo Fukui = Jazz
+Samara Joy = Vocal Jazz
+Nina Simone = Vocal Jazz
+Laufey = Jazz Pop
+Дмитрий Дмитриевич Шостакович = Classical
+Tomoko Aran (亜蘭知子) = City Pop
+松原みき = City Pop
+Daft Punk = Electronic
+Kavinsky = Synthwave
+Tears for Fears = Synth-pop
+Mac DeMarco = Indie
+Men I Trust = Indie
+Oasis = Rock
+Pink Floyd = Progressive Rock

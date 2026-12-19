@@ -1,5 +1,5 @@
 // flacutl: check, rename and resample a FLAC library. Std only, no crates.
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::io::{IsTerminal, Write};
@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::Instant;
 
-const VERSION: &str = "1.0";
+const VERSION: &str = "1.1";
 
 const HELP: &str = "Usage: flacutl <FUNCTION> [OPTIONS] <PATHS>
 
@@ -26,6 +26,10 @@ Functions:
   resample  [-c] [-s] [-j N] SOURCE DEST
               -c  convert to 44.1 kHz / 16-bit
               -s  strip extra tags (use -cs for both)
+
+  genre     [-a] LIBRARY MAPFILE
+              set GENRE on every track from a rules file (preview unless -a)
+              rules: one per line, 'Artist = Genre' or 'Artist/Album = Genre'
 
   -j N      files processed at once (default: CPU cores)
   -h, --help / -V, --version
@@ -492,6 +496,88 @@ fn rename(o: Opts) {
     exit(if failed == 0 { 0 } else { 1 });
 }
 
+// ---------- genre ----------
+fn genre(o: Opts) {
+    if o.paths.len() != 2 {
+        die("genre needs LIBRARY and MAPFILE");
+    }
+    need(&["metaflac"]);
+    let root = folder(&o.paths[0]);
+    let text = fs::read_to_string(&o.paths[1]).unwrap_or_else(|e| die(&format!("cannot read {}: {e}", o.paths[1])));
+    let mut rules: HashMap<String, String> = HashMap::new();
+    for (n, l) in text.lines().enumerate() {
+        let l = l.trim();
+        if l.is_empty() || l.starts_with('#') {
+            continue;
+        }
+        match l.rsplit_once('=') {
+            Some((k, v)) if !k.trim().is_empty() && !v.trim().is_empty() => {
+                rules.insert(k.trim().to_string(), v.trim().to_string());
+            }
+            _ => die(&format!("rules line {}: expected 'Artist = Genre'", n + 1)),
+        }
+    }
+    let apply = o.flags.contains(&'a');
+    let list = files(&root, true);
+    println!("Reading {} files...", list.len());
+    // album -> (genre, files, files to change, old genres)
+    let mut albums: BTreeMap<String, (Option<String>, usize, usize, Vec<String>)> = BTreeMap::new();
+    let (mut used, mut failed) = (HashSet::new(), 0);
+    for file in &list {
+        let rel = file.strip_prefix(&root).unwrap_or(file);
+        let parts: Vec<String> = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+        let artist = parts[0].clone();
+        let key = if parts.len() >= 3 { format!("{artist}/{}", parts[1]) } else { artist.clone() };
+        let rule = [&key, &artist].into_iter().find(|k| rules.contains_key(*k)).cloned();
+        let e = albums.entry(key).or_default();
+        e.1 += 1;
+        let Some(rk) = rule else { continue };
+        let want = rules[&rk].clone();
+        used.insert(rk);
+        e.0 = Some(want.clone());
+        let old: Vec<String> = tags(file).into_iter().filter(|t| t.0 == "GENRE").map(|t| t.1).collect();
+        if old.len() == 1 && old[0] == want {
+            continue;
+        }
+        e.2 += 1;
+        for g in if old.is_empty() { vec!["(none)".to_string()] } else { old } {
+            if !e.3.contains(&g) {
+                e.3.push(g);
+            }
+        }
+        if apply {
+            let ok = run(Command::new("metaflac").args(["--no-utf8-convert", "--remove-tag=GENRE"])
+                .arg(format!("--set-tag=GENRE={want}")).arg(file)).0;
+            if !ok {
+                failed += 1;
+                show(&line("FAIL", file.display()));
+            }
+        }
+    }
+    let mut norule = 0;
+    for (key, (g, total, change, old)) in &albums {
+        match g {
+            Some(g) if *change == 0 => println!("OK       {key}  [{g}] ({total} files, already set)"),
+            Some(g) => println!("{}  {key}  [{g}] ({change}/{total} files, was: {})",
+                if apply { "SET     " } else { "WOULD   " }, old.join(", ")),
+            None => {
+                norule += 1;
+                show(&line("SKIP", format!("{key}: no rule")));
+            }
+        }
+    }
+    let mut unused: Vec<_> = rules.keys().filter(|k| !used.contains(*k)).collect();
+    unused.sort();
+    for k in unused {
+        show(&line("WARN", format!("rule '{k}' matched no folder")));
+    }
+    println!("\n========== SUMMARY ==========\nAlbums:  {}\nNo rule: {norule}\nFailed:  {failed}", albums.len());
+    if !apply {
+        println!("\nPREVIEW only. Run again with -a to apply.");
+    }
+    exit(if failed == 0 { 0 } else { 1 });
+}
+
 // ---------- resample ----------
 fn strip_tags(from: &Path, to: &Path) -> Result<String, String> {
     let all = tags(from);
@@ -622,6 +708,7 @@ fn main() {
         Some("-V" | "--version") => println!("flacutl {VERSION}"),
         Some("check") => check(parse(rest, "sfolj")),
         Some("rename") => rename(parse(rest, "a")),
+        Some("genre") => genre(parse(rest, "a")),
         Some("resample") => resample(parse(rest, "csj")),
         Some(x) => die(&format!("unknown function '{x}'")),
     }

@@ -14,6 +14,7 @@ A command-line tool to check, rename and resample a FLAC library before copying 
 |---|---|
 | `check` | Tests decoding, reports format details, flags possible padding, upsampling or lossy sources, and saves spectrograms |
 | `rename` | Renames to `NN - Title.flac`, or `D-NN - Title.flac` for multi-disc albums, with a preview by default |
+| `genre` | Sets one genre per artist or album on every track, from a plain rules file, with a preview by default |
 | `resample` | Converts to 44.1 kHz / 16-bit and/or strips extra tags into a new folder, leaving the source unchanged |
 
 `check` and `resample` process files in parallel. No external Rust crates are needed.
@@ -54,6 +55,10 @@ flacutl check -s ~/Music/Library
 flacutl rename ~/Music/Library
 flacutl rename -a ~/Music/Library
 
+# Genre: preview, then apply (edits tags in place)
+flacutl genre ~/Music/Library genres.txt
+flacutl genre -a ~/Music/Library genres.txt
+
 # Resample: convert, strip tags, or both
 flacutl resample -c  SOURCE DEST
 flacutl resample -s  SOURCE DEST
@@ -68,12 +73,23 @@ flacutl resample -cs SOURCE DEST
 | `-f`, `--flagged` | `check` | Save spectrograms for flagged files only |
 | `-o DIR`, `--output DIR` | `check` | Spectrogram folder (default `~/Pictures/Spek`) |
 | `-l FILE`, `--log FILE` | `check` | Log file (default `~/flac_audit.log`) |
-| `-a`, `--apply` | `rename` | Rename files (without it, preview only) |
+| `-a`, `--apply` | `rename`, `genre` | Write the changes (without it, preview only) |
 | `-c`, `--convert` | `resample` | Convert to 44.1 kHz / 16-bit |
 | `-s`, `--strip` | `resample` | Strip extra tags |
 | `-j N`, `--jobs N` | `check`, `resample` | Files processed at once (default: CPU cores) |
 | `-h`, `--help` | all | Show help |
 | `-V`, `--version` | none (`flacutl -V`) | Show version |
+
+### Genre rules file
+
+One rule per line, using the folder names. An `Artist/Album` rule overrides an `Artist` rule.
+
+```text
+# Artist = Genre
+Oasis = Rock
+Casiopea = Jazz Fusion
+Samara Joy/Portrait = Jazz
+```
 
 ### Tags kept by `-s`
 
